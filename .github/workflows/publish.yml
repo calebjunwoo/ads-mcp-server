@@ -17,7 +17,22 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@^11.5.1
-      - run: npm ci
-      - run: npm test
-      - run: npm publish --provenance --access public
+      - name: Skip if this version is already on npm
+        id: check
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "$NAME@$VERSION" version > /dev/null 2>&1; then
+            echo "$NAME@$VERSION is already on npm; nothing to publish."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.published != 'true'
+        run: npm install -g npm@^11.5.1
+      - if: steps.check.outputs.published != 'true'
+        run: npm ci
+      - if: steps.check.outputs.published != 'true'
+        run: npm test
+      - if: steps.check.outputs.published != 'true'
+        run: npm publish --provenance --access public
