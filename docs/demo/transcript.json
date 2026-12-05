@@ -1,0 +1,62 @@
+[
+  {
+    "kind": "cmd",
+    "text": "$ node dist/index.js        # ADS_PROVIDER=synthetic, no ad account is contacted"
+  },
+  {
+    "kind": "note",
+    "text": ""
+  },
+  {
+    "kind": "call",
+    "text": "list_accounts  channel=meta"
+  },
+  {
+    "kind": "out",
+    "text": "  meta  2223334440  Demo Meta Account (USD)"
+  },
+  {
+    "kind": "out",
+    "text": "  meta  2223334441  Demo Meta Account (EUR)"
+  },
+  {
+    "kind": "note",
+    "text": ""
+  },
+  {
+    "kind": "call",
+    "text": "find_anomalies  meta 2223334440  2026-11-01..2026-11-30  metric=cpa"
+  },
+  {
+    "kind": "out",
+    "text": "  2026-11-18  Prospecting Lookalike: CPA 613.15 vs usual 47.37  (score 95.4)"
+  },
+  {
+    "kind": "note",
+    "text": ""
+  },
+  {
+    "kind": "call",
+    "text": "compare_channels  google 1112223330 vs meta 2223334440  2026-11-01..2026-11-30"
+  },
+  {
+    "kind": "out",
+    "text": "  google  CPA 10.93  ROAS 7.47   (USD)"
+  },
+  {
+    "kind": "out",
+    "text": "  meta    CPA 28.30  ROAS 2.73"
+  },
+  {
+    "kind": "note",
+    "text": ""
+  },
+  {
+    "kind": "call",
+    "text": "compare_channels  google 1112223330 vs meta 2223334441  (EUR)"
+  },
+  {
+    "kind": "err",
+    "text": "  error: Cannot compare: the Google account is in USD and the Meta account is in EUR."
+  }
+]
