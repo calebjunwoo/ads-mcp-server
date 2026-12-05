@@ -1,0 +1,18 @@
+{
+  "_note": "written from API documentation, not recorded from an account",
+  "results": [
+    {
+      "customer": { "currencyCode": "USD" },
+      "campaign": { "id": "111000001", "name": "Brand Search" },
+      "segments": { "date": "2026-11-01" },
+      "metrics": { "costMicros": "2500000", "impressions": "1200", "clicks": "80", "conversions": 4, "conversionsValue": 360.5 }
+    },
+    {
+      "customer": { "currencyCode": "USD" },
+      "campaign": { "id": "111000002", "name": "Generic Search" },
+      "segments": { "date": "2026-11-01" },
+      "metrics": { "costMicros": "10000000", "impressions": "9000", "clicks": "150", "conversions": 3.5, "conversionsValue": 280 }
+    }
+  ],
+  "nextPageToken": "page-token-2"
+}
