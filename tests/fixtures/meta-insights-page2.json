@@ -1,0 +1,11 @@
+{
+  "_note": "written from API documentation, not recorded from an account",
+  "data": [
+    {
+      "date_start": "2026-11-02", "date_stop": "2026-11-02", "account_currency": "USD",
+      "campaign_id": "6001", "campaign_name": "Prospecting Lookalike",
+      "spend": "98.10", "impressions": "9000", "clicks": "101"
+    }
+  ],
+  "paging": { "cursors": { "before": "b2", "after": "cursor3" } }
+}
