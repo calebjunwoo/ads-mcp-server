@@ -1,14 +1,20 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
+import { createLiveProvider } from "./live.js";
 import { buildServer } from "./server.js";
 import { createSyntheticProvider } from "./synthetic.js";
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
-  if (config.provider === "live") throw new Error("Live mode is not available in this build yet.");
-  const server = buildServer(createSyntheticProvider());
+  const live = config.provider === "live";
+  const server = buildServer(live ? createLiveProvider(config) : createSyntheticProvider());
   await server.connect(new StdioServerTransport());
-  process.stderr.write("ads-mcp-server: running on synthetic data (no ad account is contacted)\n");
+  const off = config.disabled.length ? ` (${config.disabled.join(", ")} not configured)` : "";
+  process.stderr.write(
+    live
+      ? `ads-mcp-server: live mode, read-only${off}\n`
+      : "ads-mcp-server: running on synthetic data (no ad account is contacted)\n",
+  );
 }
 
 main().catch((error: unknown) => {
