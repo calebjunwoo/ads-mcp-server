@@ -29,3 +29,5 @@ export interface Derived {
   cpa: number | null;
   roas: number | null;
 }
+
+export type AnomalyMetric = "spend" | "cpa" | "roas" | "ctr";
