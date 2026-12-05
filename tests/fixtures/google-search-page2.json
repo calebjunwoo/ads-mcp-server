@@ -1,0 +1,11 @@
+{
+  "_note": "written from API documentation, not recorded from an account",
+  "results": [
+    {
+      "customer": { "currencyCode": "USD" },
+      "campaign": { "id": "111000001", "name": "Brand Search" },
+      "segments": { "date": "2026-11-02" },
+      "metrics": { "costMicros": "3100000", "impressions": "1300", "clicks": "90", "conversions": 5, "conversionsValue": 410 }
+    }
+  ]
+}
