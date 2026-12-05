@@ -44,14 +44,19 @@ export function findAnomalies(
     for (const r of campaignRows) byDate.set(r.date, [...(byDate.get(r.date) ?? []), r]);
     const days = [...byDate.keys()].sort().map((date) => ({ date, v: value(byDate.get(date)!, opts.metric), rows: byDate.get(date)! }));
 
-    if (days.length <= MIN_HISTORY_DAYS) {
-      skipped.push({ campaign_id: campaignId, reason: `Needs at least ${MIN_HISTORY_DAYS} prior days of history; only ${days.length} days of data.` });
+    const defined = days.filter((d) => d.v !== null).length;
+    if (defined <= MIN_HISTORY_DAYS) {
+      skipped.push({
+        campaign_id: campaignId,
+        reason: `Needs at least ${MIN_HISTORY_DAYS} prior days with a defined ${opts.metric}; only ${defined} such days in ${days.length} days of data.`,
+      });
       continue;
     }
 
     days.forEach((d, i) => {
       if (d.v === null) return; // undefined ratio (e.g. zero conversions): nothing to compare
-      const prior = days.slice(Math.max(0, i - WINDOW_DAYS), i).map((x) => x.v).filter((v): v is number => v !== null);
+      const cutoff = Date.parse(`${d.date}T00:00:00Z`) - WINDOW_DAYS * 86_400_000; // previous 14 calendar days
+      const prior = days.slice(0, i).filter((x) => Date.parse(`${x.date}T00:00:00Z`) >= cutoff).map((x) => x.v).filter((v): v is number => v !== null);
       if (prior.length < MIN_HISTORY_DAYS) return;
       const med = median(prior);
       const mad = median(prior.map((v) => Math.abs(v - med)));

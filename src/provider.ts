@@ -16,6 +16,8 @@ export interface RowQuery {
 
 /** The only thing the tools know about where data comes from. Read-only by construction. */
 export interface Provider {
+  /** Channels switched off because their credentials are missing. */
+  disabled?: Channel[];
   listAccounts(channel?: Channel): Promise<Account[]>;
   fetchRows(query: RowQuery): Promise<Row[]>;
 }

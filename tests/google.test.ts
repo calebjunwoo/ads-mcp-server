@@ -79,4 +79,34 @@ describe("google adapter", () => {
     expect(await createGoogleProvider(creds, { fetch }).listAccounts("meta")).toEqual([]);
     expect(calls).toHaveLength(0);
   });
+
+  it("lists client accounts reached through a manager login", async () => {
+    const { fetch, calls } = fakeFetch(
+      oauthOk,
+      (req) => (req.url.endsWith("customers:listAccessibleCustomers") ? { body: { resourceNames: ["customers/9998887770"] } } : undefined),
+      (req) => {
+        if (!req.url.endsWith("googleAds:search")) return undefined;
+        const query = (JSON.parse(req.body!) as { query: string }).query;
+        if (query.includes("FROM customer_client")) {
+          return { body: { results: [
+            { customerClient: { id: "9998887770", descriptiveName: "MCC", currencyCode: "USD", manager: true } },
+            { customerClient: { id: "1112223330", descriptiveName: "Client A", currencyCode: "USD", manager: false } },
+          ] } };
+        }
+        return { body: { results: [{ customer: { id: "9998887770", currencyCode: "USD", manager: true } }] } };
+      },
+    );
+    const accounts = await createGoogleProvider({ ...creds, loginCustomerId: "9998887770" }, { fetch }).listAccounts();
+    expect(accounts).toEqual([{ channel: "google", id: "1112223330", name: "Client A", currency: "USD" }]);
+    expect(calls.every((c) => c.method === "GET" || c.url.endsWith("googleAds:search") || c.url.includes("oauth2"))).toBe(true);
+  });
+
+  it("surfaces the upstream error when every account lookup fails", async () => {
+    const { fetch } = fakeFetch(
+      oauthOk,
+      (req) => (req.url.endsWith("listAccessibleCustomers") ? { body: { resourceNames: ["customers/1112223330"] } } : undefined),
+      (req) => (req.url.endsWith("googleAds:search") ? { status: 403, body: { error: { message: "developer token not approved" } } } : undefined),
+    );
+    await expect(createGoogleProvider(creds, { fetch }).listAccounts()).rejects.toThrow(/403.*not approved/);
+  });
 });

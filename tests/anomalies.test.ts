@@ -25,9 +25,26 @@ describe("findAnomalies", () => {
     expect(anomalies[0]!.score).toBeGreaterThan(3.5);
   });
 
-  it("flags nothing in a noisy but clean series", () => {
-    const values = Array.from({ length: 30 }, (_, i) => 100 + ((i * 37) % 11) - 5);
+  it("flags nothing in a noisy but clean series, yet still flags a real spike in it", () => {
+    const values = Array.from({ length: 30 }, (_, i) => 100 + ((i * 37) % 41) - 20);
     expect(findAnomalies(series(values), { metric: "spend" }).anomalies).toEqual([]);
+    values[25] = 190;
+    expect(findAnomalies(series(values), { metric: "spend" }).anomalies.map((a) => a.date)).toEqual([day(25)]);
+  });
+
+  it("lists a campaign with many rows but too few defined cpa days under skipped", () => {
+    const rows = series(Array(30).fill(100)).map((r, i) => (i < 5 ? r : { ...r, conversions: 0, conversion_value: 0 }));
+    const res = findAnomalies(rows, { metric: "cpa" });
+    expect(res.anomalies).toEqual([]);
+    expect(res.skipped).toEqual([{ campaign_id: "c1", reason: expect.stringMatching(/7/) }]);
+  });
+
+  it("builds the baseline from the previous 14 calendar days, not the previous 14 rows", () => {
+    const rows = series(Array(10).fill(100));
+    rows.push({ ...rows[0]!, date: "2026-03-15", spend: 500 });
+    const res = findAnomalies(rows, { metric: "spend" });
+    expect(res.anomalies).toEqual([]);
+    expect(res.skipped).toHaveLength(0);
   });
 
   it("skips a campaign with fewer than 7 prior days of history", () => {

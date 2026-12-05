@@ -41,7 +41,9 @@ export function createTools(provider: Provider) {
   return {
     async list_accounts(input: z.input<typeof schemas.list_accounts>): Promise<Result> {
       const { channel: ch } = schemas.list_accounts.parse(input);
-      return { accounts: await provider.listAccounts(ch) };
+      const accounts = await provider.listAccounts(ch);
+      const off = (provider.disabled ?? []).filter((c) => !ch || c === ch);
+      return { accounts, ...(off.length ? { disabled: off, note: `Not configured: ${off.join(", ")}.` } : {}) };
     },
 
     async get_performance(input: z.input<typeof schemas.get_performance>): Promise<Result> {

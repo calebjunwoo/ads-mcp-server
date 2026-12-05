@@ -105,4 +105,13 @@ describe("meta adapter", () => {
     expect(await createMetaProvider(creds, { fetch }).listAccounts("google")).toEqual([]);
     expect(calls).toHaveLength(0);
   });
+
+  it("strips an access_token from a paging.next link before following it", async () => {
+    const withToken = { data: [], paging: { next: "https://graph.facebook.com/v25.0/act_2223334440/insights?after=c2&access_token=meta-token-abc" } };
+    const { fetch, calls } = fakeFetch(insights(withToken, fixture("meta-insights-page2.json")));
+    await createMetaProvider(creds, { fetch }).fetchRows(q);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.url).not.toContain("meta-token-abc");
+    expect(calls[1]!.url).not.toContain("access_token");
+  });
 });

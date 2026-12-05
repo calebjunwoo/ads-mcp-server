@@ -16,15 +16,15 @@ export async function request(
   }
   const raw = await res.text();
   if (!res.ok) {
-    let detail = raw.slice(0, 300);
+    let detail = raw;
     try {
       const parsed = JSON.parse(raw) as { error?: { message?: string } | string };
       const msg = typeof parsed.error === "string" ? parsed.error : parsed.error?.message;
-      if (msg) detail = msg.slice(0, 300);
+      if (msg) detail = msg;
     } catch {
       /* body was not JSON: keep the raw slice */
     }
-    throw new Error(`${label} returned HTTP ${res.status}: ${redact(detail, secrets)}`);
+    throw new Error(`${label} returned HTTP ${res.status}: ${redact(detail, secrets).slice(0, 300)}`);
   }
   try {
     return JSON.parse(raw);
