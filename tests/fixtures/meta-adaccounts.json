@@ -1,0 +1,7 @@
+{
+  "_note": "written from API documentation, not recorded from an account",
+  "data": [
+    { "id": "act_2223334440", "account_id": "2223334440", "name": "Demo Meta Account", "currency": "USD" },
+    { "id": "act_2223334441", "account_id": "2223334441", "name": "Demo Meta Account EUR", "currency": "EUR" }
+  ]
+}

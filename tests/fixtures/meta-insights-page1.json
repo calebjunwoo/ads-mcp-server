@@ -1,0 +1,16 @@
+{
+  "_note": "written from API documentation, not recorded from an account",
+  "data": [
+    {
+      "date_start": "2026-11-01", "date_stop": "2026-11-01", "account_currency": "USD",
+      "campaign_id": "6001", "campaign_name": "Prospecting Lookalike",
+      "spend": "123.45", "impressions": "11000", "clicks": "130",
+      "actions": [ { "action_type": "link_click", "value": "130" }, { "action_type": "purchase", "value": "3" }, { "action_type": "lead", "value": "9" } ],
+      "action_values": [ { "action_type": "purchase", "value": "240.5" }, { "action_type": "lead", "value": "90" } ]
+    }
+  ],
+  "paging": {
+    "cursors": { "before": "b1", "after": "cursor2" },
+    "next": "https://graph.facebook.com/v25.0/act_2223334440/insights?after=cursor2&level=campaign&limit=500"
+  }
+}
