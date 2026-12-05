@@ -82,4 +82,10 @@ describe("tools", () => {
     expect(schemas.get_performance.safeParse({ ...G1, start_date: "x", end_date: "y" }).success).toBe(false);
     expect(schemas.find_anomalies.safeParse({ ...G1, ...range, metric: "bogus" }).success).toBe(false);
   });
+
+  it("list_accounts reports channels that are switched off", async () => {
+    const off = createTools({ ...createSyntheticProvider(), disabled: ["google"] });
+    const res = (await off.list_accounts({})) as { disabled?: string[] };
+    expect(res.disabled).toEqual(["google"]);
+  });
 });

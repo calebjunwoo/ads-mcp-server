@@ -50,4 +50,11 @@ describe("secret hygiene", () => {
     const res = JSON.stringify(await client.callTool({ name: "get_performance", arguments: { channel: "google", account_id: "1112223330", start_date: "2026-11-01", end_date: "2026-11-02" } }));
     expect(res).toMatch(/not configured/i);
   });
+
+  it("does not leak half a token when the error body is cut at 300 characters", async () => {
+    const { fetch } = fakeFetch(() => ({ status: 400, body: { error: { message: "x".repeat(296) + "meta-token-abc and more" } } }));
+    const out = await callThroughServer(fetch, "get_performance", { channel: "meta", account_id: "2223334440", start_date: "2026-11-01", end_date: "2026-11-02" });
+    expect(out).not.toContain("xxxxmeta");
+    expect(out).not.toContain("meta-token-abc");
+  });
 });

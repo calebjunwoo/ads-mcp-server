@@ -9,6 +9,7 @@ const BASE = "https://googleads.googleapis.com";
 
 interface SearchResponse {
   results?: Array<{
+    customerClient?: { id?: string | number; descriptiveName?: string; currencyCode?: string; manager?: boolean };
     customer?: { id?: string | number; descriptiveName?: string; currencyCode?: string; manager?: boolean };
     campaign?: { id?: string | number; name?: string };
     segments?: { date?: string };
@@ -77,6 +78,22 @@ export function createGoogleProvider(creds: GoogleCreds, deps: { fetch?: FetchLi
         method: "GET", headers: await headers(),
       }, secrets)) as { resourceNames?: string[] };
       const accounts: Account[] = [];
+      let firstError: unknown;
+      if (creds.loginCustomerId) {
+        // Clients reached through a manager do not appear in listAccessibleCustomers, so ask the manager for them.
+        const rows = await search(
+          creds.loginCustomerId,
+          "SELECT customer_client.id, customer_client.descriptive_name, customer_client.currency_code, customer_client.manager FROM customer_client WHERE customer_client.level <= 1",
+          GOOGLE_MAX_ROWS,
+        );
+        for (const r of rows) {
+          const c = r.customerClient;
+          if (c?.id !== undefined && !c.manager && c.currencyCode) {
+            accounts.push({ channel: "google", id: String(c.id), name: c.descriptiveName || `Google Ads ${c.id}`, currency: c.currencyCode });
+          }
+        }
+        return accounts;
+      }
       for (const name of list.resourceNames ?? []) {
         const id = name.replace(/^customers\//, "");
         try {
@@ -84,10 +101,11 @@ export function createGoogleProvider(creds: GoogleCreds, deps: { fetch?: FetchLi
           const c = row?.customer;
           if (!c || c.manager || !c.currencyCode) continue; // managers have no metrics of their own
           accounts.push({ channel: "google", id, name: c.descriptiveName || `Google Ads ${id}`, currency: c.currencyCode });
-        } catch {
-          continue; // an account the credentials cannot read is left out rather than failing the list
+        } catch (error) {
+          firstError ??= error; // an unreadable account is left out, but if nothing is readable the reason is shown
         }
       }
+      if (accounts.length === 0 && firstError) throw firstError;
       return accounts;
     },
 

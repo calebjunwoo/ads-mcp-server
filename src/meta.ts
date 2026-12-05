@@ -49,6 +49,7 @@ export function createMetaProvider(creds: MetaCreds, deps: { fetch?: FetchLike; 
   /** GET only. The token goes in the Authorization header, never in a URL. */
   async function get<T>(url: URL): Promise<Page<T>> {
     if (url.protocol !== "https:" || url.hostname !== HOST) throw new Error(`Refusing to request a host other than ${HOST}.`);
+    url.searchParams.delete("access_token"); // a next-page link must never carry the token in its URL
     if (!url.searchParams.has("appsecret_proof")) url.searchParams.set("appsecret_proof", proof);
     return (await request(doFetch, "Meta Ads", url.toString(), {
       method: "GET", headers: { authorization: `Bearer ${creds.accessToken}` },

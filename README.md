@@ -2,7 +2,7 @@
 
 A read-only MCP server that lets an AI assistant (Claude Desktop, Claude Code, Cursor) answer questions about Google Ads and Meta Ads performance without anyone pasting CSVs into a chat.
 
-It exposes four tools. It can read spend, clicks, conversions, CPA and ROAS, and it can flag campaign-days that look wrong. It cannot change anything in an ad account, and the test suite proves that (see [How it was checked](#how-it-was-checked)).
+It exposes four tools. It can read spend, clicks, conversions, CPA and ROAS, and it can flag campaign-days that look wrong. It contains no code that writes to an ad account, and the tests check that two ways (see [How it was checked](#how-it-was-checked)).
 
 It starts in a synthetic-data mode, so you can try every tool before connecting an account.
 
@@ -45,7 +45,7 @@ To use real accounts, set `ADS_PROVIDER=live` and the variables for the channels
 }
 ```
 
-A channel with no credentials stays off, and asking for it returns a clear "not configured" error.
+A channel with no credentials stays off. `list_accounts` names it as disabled, and asking for it directly returns a clear "not configured" error.
 
 ## The four tools
 
@@ -70,9 +70,11 @@ Example, `find_anomalies` on the synthetic Meta account for November with `metri
 
 ### How `find_anomalies` decides
 
-For each campaign and day, the baseline is the median of the previous 14 days. The score is `(observed - median) / (1.4826 * MAD)`, where MAD is the median absolute deviation of those days. The scale is never allowed below 10% of the baseline, because ad accounts swing with the weekday and small conversion counts, and a flat history would otherwise turn a 2% wobble into a huge score. The default threshold is 3.5 and `sensitivity` changes it.
+For each campaign and day, the baseline is the median of the previous 14 calendar days. Days with no delivery have no row, so a pause shortens the window instead of reaching further back. The score is `(observed - median) / (1.4826 * MAD)`, where MAD is the median absolute deviation of those days. The scale is never allowed below 10% of the baseline, because ad accounts swing with the weekday and small conversion counts, and a flat history would otherwise turn a 2% wobble into a huge score. The default threshold is 3.5 and `sensitivity` changes it.
 
-A campaign needs at least 7 earlier days to be scored. Shorter ones are returned in a `skipped` list with the reason. A day where the metric is undefined, such as CPA on a day with zero conversions, is skipped for that day.
+A campaign needs more than 7 days with a defined value to be scored. Others are returned in a `skipped` list with the reason, which includes low-volume campaigns on CPA or ROAS. A day where the metric is undefined, such as CPA on a day with zero conversions, is never flagged.
+
+The 10% floor is a trade-off. It keeps normal weekday swings from raising false alarms, and it also means a campaign with a very steady history needs a jump of roughly 35% to be flagged.
 
 ## Configuration
 
@@ -88,26 +90,26 @@ A campaign needs at least 7 earlier days to be scored. Shorter ones are returned
 | `META_APP_SECRET` | Meta | Used to sign each request (`appsecret_proof`) |
 | `META_CONVERSION_ACTION` | Meta, optional | Default `purchase`. Set `lead`, `complete_registration` and so on |
 
-Setting only some of a channel's variables is an error that names the missing ones. Error messages never include the values.
+Setting only some of a channel's variables is an error that names the missing ones. Error messages never include the values, and upstream error text is cleaned of credentials before it is shortened.
 
 ## What each adapter assumes
 
 Google Ads, via the REST `googleAds:search` endpoint (API v26):
 - One query on the `campaign` resource with `segments.date`, so you get one row per campaign per day.
 - `spend` is `cost_micros` divided by 1,000,000. `conversions` and `conversion_value` are the account's own "Conversions" and "Conversions value" columns.
-- `list_accounts` leaves out manager accounts and accounts the credentials cannot read.
+- `list_accounts` leaves out manager accounts and accounts the credentials cannot read. With `GOOGLE_ADS_LOGIN_CUSTOMER_ID` set, it asks that manager for its client accounts, because clients reached through a manager do not appear in `listAccessibleCustomers`. If every account lookup fails, the upstream error is shown instead of an empty list.
 - Up to 100,000 rows per call, 15 seconds per request, and a stop if a page token repeats.
 
 Meta Ads, via Graph API insights (v25.0):
 - Campaign level, daily. `conversions` and `conversion_value` sum the `actions` and `action_values` entries whose type exactly matches the configured action, so `purchase` does not include `omni_purchase`.
 - The attribution window is whatever the ad account uses by default.
-- Only GET requests. The token travels in the `Authorization` header and is never placed in a URL. A `paging.next` link to any host other than `graph.facebook.com` is refused.
+- Only GET requests. The token travels in the `Authorization` header, and any `access_token` found in a next-page link is removed before the request. A `paging.next` link to any host other than `graph.facebook.com` is refused.
 - Up to 10,000 rows per call, with an error beyond that.
 
 ## How it was checked
 
-- 67 tests, written test-first, run in CI on Node 20 and 22.
-- **Read-only proof.** A test runs all four tools against the live provider with a recording `fetch` and asserts every request is one of: the Google OAuth token call, `listAccessibleCustomers`, a `googleAds:search` POST, or a Meta GET. A second test scans every file in `src/` and fails on `:mutate` or on the HTTP methods PUT, DELETE and PATCH.
+- 74 tests, written test-first, run in CI on Node 20 and 22.
+- **Read-only proof.** A test runs all four tools against the live provider with a recording `fetch` and asserts every request is one of: the Google OAuth token call, `listAccessibleCustomers`, a `googleAds:search` POST, or a Meta GET. A second test searches every file in `src/` for the literal text `:mutate` and the methods PUT, DELETE and PATCH. Both checks are limited: the first covers only the code paths the tools run, and the second would miss a URL assembled from pieces.
 - **Mutation check.** I broke it on purpose three ways: Meta requests switched to POST, the Google endpoint switched to `googleAds:mutate`, and a PATCH added to the Google adapter. Each change turned the read-only tests red, and I reverted each one.
 - **Secrets.** Tests make the fake upstream echo every credential back inside its error body and assert that none of them appears in the thrown error or in the tool result.
 - **Synthetic data has planted faults.** Three anomalies are injected on purpose, and a test asserts the detector finds each one with at most one false flag across all accounts.

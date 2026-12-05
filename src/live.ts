@@ -37,6 +37,7 @@ export function createLiveProvider(config: Config, deps: { fetch?: FetchLike } =
   }
 
   return {
+    disabled: config.disabled,
     listAccounts(channel?: Channel): Promise<Account[]> {
       return guarded(async () => {
         if (channel) return need(channel).listAccounts(channel);
