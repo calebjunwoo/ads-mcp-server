@@ -115,7 +115,7 @@ Meta Ads, via Graph API insights (v25.0):
 - **Synthetic data has planted faults.** Three anomalies are injected on purpose, and a test asserts the detector finds each one with at most one false flag across all accounts.
 - Gitleaks runs in CI.
 
-What this does not show: **the adapters have not been run against a real Google Ads or Meta account.** Their fixtures in `tests/fixtures` are written from the API documentation, not recorded from an account, and each file says so. If a field differs from what the documentation promised, expect a bug in the adapter rather than in the tools. Issues with a sanitised response are welcome.
+What this does not show: **the adapters have not been checked against real campaign data.** The Meta adapter was run once against a real, empty personal ad account (2026-12-06): authentication, request signing and `list_accounts` worked, and a 30-day performance query returned no rows because the account has no ads. The Google Ads adapter has not been run against any real account. The fixtures in `tests/fixtures` are written from the API documentation, not recorded from an account, and each file says so. If a field differs from what the documentation promised, expect a bug in the adapter rather than in the tools. Issues with a sanitised response are welcome.
 
 ## Not covered
 
