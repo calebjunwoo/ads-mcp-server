@@ -97,7 +97,7 @@ Setting only some of a channel's variables is an error that names the missing on
 Google Ads, via the REST `googleAds:search` endpoint (API v26):
 - One query on the `campaign` resource with `segments.date`, so you get one row per campaign per day.
 - `spend` is `cost_micros` divided by 1,000,000. `conversions` and `conversion_value` are the account's own "Conversions" and "Conversions value" columns.
-- `list_accounts` leaves out manager accounts and accounts the credentials cannot read. With `GOOGLE_ADS_LOGIN_CUSTOMER_ID` set, it asks that manager for its client accounts, because clients reached through a manager do not appear in `listAccessibleCustomers`. If every account lookup fails, the upstream error is shown instead of an empty list.
+- `list_accounts` leaves out manager accounts and accounts the credentials cannot read. With `GOOGLE_ADS_LOGIN_CUSTOMER_ID` set, it asks that manager for its client accounts, because clients reached through a manager do not appear in `listAccessibleCustomers`. If every account lookup fails, the upstream error is shown instead of an empty list. If only one channel fails, the other channel's accounts are still listed and the failure is reported in an `errors` field.
 - Up to 100,000 rows per call, 15 seconds per request, and a stop if a page token repeats.
 
 Meta Ads, via Graph API insights (v25.0):
@@ -108,14 +108,14 @@ Meta Ads, via Graph API insights (v25.0):
 
 ## How it was checked
 
-- 76 tests, written test-first, run in CI on Node 20 and 22.
+- 78 tests, written test-first, run in CI on Node 20 and 22.
 - **Read-only proof.** A test runs all four tools against the live provider with a recording `fetch` and asserts every request is one of: the Google OAuth token call, `listAccessibleCustomers`, a `googleAds:search` POST, or a Meta GET. A second test searches every file in `src/` for the literal text `:mutate` and the methods PUT, DELETE and PATCH. Both checks are limited: the first covers only the code paths the tools run, and the second would miss a URL assembled from pieces.
 - **Mutation check.** I broke it on purpose three ways: Meta requests switched to POST, the Google endpoint switched to `googleAds:mutate`, and a PATCH added to the Google adapter. Each change turned the read-only tests red, and I reverted each one.
 - **Secrets.** Tests make the fake upstream echo every credential back inside its error body and assert that none of them appears in the thrown error or in the tool result.
 - **Synthetic data has planted faults.** Three anomalies are injected on purpose, and a test asserts the detector finds each one with at most one false flag across all accounts.
 - Gitleaks runs in CI.
 
-What this does not show: **the adapters have not been checked against real campaign data.** The Meta adapter was run once against a real, empty personal ad account (2026-12-06): authentication, request signing and `list_accounts` worked, and a 30-day performance query returned no rows because the account has no ads. The Google Ads adapter has not been run against any real account. The fixtures in `tests/fixtures` are written from the API documentation, not recorded from an account, and each file says so. If a field differs from what the documentation promised, expect a bug in the adapter rather than in the tools. Issues with a sanitised response are welcome.
+What this does not show: **the adapters have not been checked against real campaign data.** The Meta adapter was run once against a real, empty personal ad account (2026-12-06): authentication, request signing and `list_accounts` worked, and a 30-day performance query returned no rows because the account has no ads. The Google Ads adapter was run once against a real manager account with no client accounts (2026-12-06): the OAuth refresh and the account query succeeded and returned an empty list, so no performance data has been read from Google yet. The fixtures in `tests/fixtures` are written from the API documentation, not recorded from an account, and each file says so. If a field differs from what the documentation promised, expect a bug in the adapter rather than in the tools. Issues with a sanitised response are welcome.
 
 ## Not covered
 
