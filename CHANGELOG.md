@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `GOOGLE_ADS_DEVELOPER_TOKEN` is now optional. Google moved API access levels to the Cloud project that owns the OAuth client, and the developer-token header is ignored by the API. The header is still sent when the variable is set.
+- `scripts/live-check.mjs`: a read-only check you can run against your own accounts.
+
 ## 0.1.0
 
 First release.

@@ -26,7 +26,7 @@ const num = (v: string | number | undefined): number => {
 export function createGoogleProvider(creds: GoogleCreds, deps: { fetch?: FetchLike; apiVersion?: string } = {}): Provider {
   const doFetch = deps.fetch ?? fetch;
   const version = deps.apiVersion ?? GOOGLE_API_VERSION;
-  const secrets = [creds.developerToken, creds.clientSecret, creds.refreshToken];
+  const secrets: Array<string | undefined> = [creds.developerToken, creds.clientSecret, creds.refreshToken];
   let token: { value: string; expiresAt: number } | undefined;
 
   async function accessToken(): Promise<string> {
@@ -46,7 +46,7 @@ export function createGoogleProvider(creds: GoogleCreds, deps: { fetch?: FetchLi
   async function headers(): Promise<Record<string, string>> {
     return {
       authorization: `Bearer ${await accessToken()}`,
-      "developer-token": creds.developerToken,
+      ...(creds.developerToken && { "developer-token": creds.developerToken }),
       "content-type": "application/json",
       ...(creds.loginCustomerId && { "login-customer-id": creds.loginCustomerId }),
     };

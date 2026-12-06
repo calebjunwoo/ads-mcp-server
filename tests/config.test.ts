@@ -23,10 +23,16 @@ describe("loadConfig", () => {
     expect(c.disabled).toEqual(["meta"]);
   });
 
+  it("live with Google credentials but no developer token still enables Google", () => {
+    const c = loadConfig({ ADS_PROVIDER: "live", GOOGLE_ADS_CLIENT_ID: "i", GOOGLE_ADS_CLIENT_SECRET: "s", GOOGLE_ADS_REFRESH_TOKEN: "r" });
+    expect(c.google).toEqual({ clientId: "i", clientSecret: "s", refreshToken: "r" });
+    expect(c.disabled).toEqual(["meta"]);
+  });
+
   it("live with a partial Google set names the missing variables without echoing values", () => {
-    expect(() => loadConfig({ ADS_PROVIDER: "live", GOOGLE_ADS_DEVELOPER_TOKEN: "secret-value" })).toThrow(/GOOGLE_ADS_CLIENT_ID/);
+    expect(() => loadConfig({ ADS_PROVIDER: "live", GOOGLE_ADS_CLIENT_SECRET: "secret-value" })).toThrow(/GOOGLE_ADS_CLIENT_ID/);
     try {
-      loadConfig({ ADS_PROVIDER: "live", GOOGLE_ADS_DEVELOPER_TOKEN: "secret-value" });
+      loadConfig({ ADS_PROVIDER: "live", GOOGLE_ADS_CLIENT_SECRET: "secret-value" });
     } catch (e) {
       expect(String(e)).not.toContain("secret-value");
     }
