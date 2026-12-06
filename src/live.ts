@@ -45,6 +45,20 @@ export function createLiveProvider(config: Config, deps: { fetch?: FetchLike } =
         return lists.flat();
       });
     },
+    listAccountsPartial(channel?: Channel) {
+      return guarded(async () => {
+        const channels = channel ? [channel] : (Object.keys(adapters) as Channel[]);
+        const settled = await Promise.allSettled(channels.map((c) => need(c).listAccounts(c)));
+        const accounts: Account[] = [];
+        const errors: Array<{ channel: Channel; message: string }> = [];
+        settled.forEach((s, i) => {
+          if (s.status === "fulfilled") accounts.push(...s.value);
+          else errors.push({ channel: channels[i]!, message: redact(s.reason instanceof Error ? s.reason.message : "Unexpected error.", secrets) });
+        });
+        if (errors.length === channels.length) throw new Error(errors.map((e) => e.message).join(" | "));
+        return { accounts, errors };
+      });
+    },
     fetchRows(query: RowQuery) {
       return guarded(() => need(query.channel).fetchRows(query));
     },

@@ -29,6 +29,7 @@ console.log(`window: ${win.start_date}..${win.end_date}`);
 
 const listed = await call("list_accounts", {});
 console.log(`list_accounts: ${listed.accounts.length} account(s)`);
+for (const e of listed.errors ?? []) console.log(`  ${e.channel} failed: ${String(e.message).slice(0, 200)}`);
 if (listed.disabled?.length) console.log(`  not configured: ${listed.disabled.join(", ")}`);
 for (const a of listed.accounts) console.log(`  ${a.channel}  ${a.id}  ${a.name}  ${a.currency ?? ""}`);
 

@@ -19,5 +19,7 @@ export interface Provider {
   /** Channels switched off because their credentials are missing. */
   disabled?: Channel[];
   listAccounts(channel?: Channel): Promise<Account[]>;
+  /** Like listAccounts, but a failing channel is reported instead of hiding the channels that work. Throws only when every channel fails. */
+  listAccountsPartial?(channel?: Channel): Promise<{ accounts: Account[]; errors: Array<{ channel: Channel; message: string }> }>;
   fetchRows(query: RowQuery): Promise<Row[]>;
 }
