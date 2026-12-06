@@ -2,6 +2,7 @@
 // Runs the built server against real ad accounts and prints a short report.
 // Read-only: it only calls list_accounts, get_performance and find_anomalies.
 // Usage: npm run build && ADS_PROVIDER=live META_ACCESS_TOKEN=... META_APP_SECRET=... node scripts/live-check.mjs
+// Set LIVE_DAYS=365 to look further back (default 30).
 // Prints account ids, names and totals. It never prints credentials.
 import process from "node:process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -22,7 +23,9 @@ const call = async (name, args) => {
   return JSON.parse(text);
 };
 const day = (offset) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
-const win = { start_date: day(30), end_date: day(1) };
+const days = Number(process.env.LIVE_DAYS ?? 30);
+const win = { start_date: day(days), end_date: day(1) };
+console.log(`window: ${win.start_date}..${win.end_date}`);
 
 const listed = await call("list_accounts", {});
 console.log(`list_accounts: ${listed.accounts.length} account(s)`);
