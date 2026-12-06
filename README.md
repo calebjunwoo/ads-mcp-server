@@ -81,7 +81,7 @@ The 10% floor is a trade-off. It keeps normal weekday swings from raising false 
 | Variable | Needed for | Notes |
 | --- | --- | --- |
 | `ADS_PROVIDER` | all | `synthetic` (default) or `live` |
-| `GOOGLE_ADS_DEVELOPER_TOKEN` | Google | |
+| `GOOGLE_ADS_DEVELOPER_TOKEN` | Google, optional | Google no longer requires it: access levels now come from the Cloud project that owns the OAuth client. Sent only if you set it |
 | `GOOGLE_ADS_CLIENT_ID` | Google | OAuth client |
 | `GOOGLE_ADS_CLIENT_SECRET` | Google | OAuth client |
 | `GOOGLE_ADS_REFRESH_TOKEN` | Google | You bring the refresh token; the server does not run the consent flow |
@@ -108,7 +108,7 @@ Meta Ads, via Graph API insights (v25.0):
 
 ## How it was checked
 
-- 74 tests, written test-first, run in CI on Node 20 and 22.
+- 76 tests, written test-first, run in CI on Node 20 and 22.
 - **Read-only proof.** A test runs all four tools against the live provider with a recording `fetch` and asserts every request is one of: the Google OAuth token call, `listAccessibleCustomers`, a `googleAds:search` POST, or a Meta GET. A second test searches every file in `src/` for the literal text `:mutate` and the methods PUT, DELETE and PATCH. Both checks are limited: the first covers only the code paths the tools run, and the second would miss a URL assembled from pieces.
 - **Mutation check.** I broke it on purpose three ways: Meta requests switched to POST, the Google endpoint switched to `googleAds:mutate`, and a PATCH added to the Google adapter. Each change turned the read-only tests red, and I reverted each one.
 - **Secrets.** Tests make the fake upstream echo every credential back inside its error body and assert that none of them appears in the thrown error or in the tool result.

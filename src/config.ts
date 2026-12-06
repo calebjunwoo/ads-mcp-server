@@ -1,7 +1,7 @@
 import { normalizeAccountId } from "./validate.js";
 
 export interface GoogleCreds {
-  developerToken: string;
+  developerToken?: string;
   clientId: string;
   clientSecret: string;
   refreshToken: string;
@@ -24,7 +24,7 @@ export interface Config {
 
 type Env = Record<string, string | undefined>;
 
-const GOOGLE_VARS = ["GOOGLE_ADS_DEVELOPER_TOKEN", "GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET", "GOOGLE_ADS_REFRESH_TOKEN"] as const;
+const GOOGLE_VARS = ["GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET", "GOOGLE_ADS_REFRESH_TOKEN"] as const;
 const META_VARS = ["META_ACCESS_TOKEN", "META_APP_SECRET"] as const;
 
 const present = (env: Env, name: string): string | undefined => (env[name] && env[name]!.trim() ? env[name]!.trim() : undefined);
@@ -49,6 +49,7 @@ export function loadConfig(env: Env): Config {
     throw new Error(`ADS_PROVIDER=live needs credentials: set ${GOOGLE_VARS.join(", ")} for Google Ads and/or ${META_VARS.join(", ")} for Meta Ads.`);
   }
   const login = present(env, "GOOGLE_ADS_LOGIN_CUSTOMER_ID");
+  const developerToken = present(env, "GOOGLE_ADS_DEVELOPER_TOKEN");
   const disabled: Config["disabled"] = [];
   if (!g) disabled.push("google");
   if (!m) disabled.push("meta");
@@ -57,7 +58,7 @@ export function loadConfig(env: Env): Config {
     disabled,
     ...(g && {
       google: {
-        developerToken: g.GOOGLE_ADS_DEVELOPER_TOKEN!, clientId: g.GOOGLE_ADS_CLIENT_ID!,
+        ...(developerToken && { developerToken }), clientId: g.GOOGLE_ADS_CLIENT_ID!,
         clientSecret: g.GOOGLE_ADS_CLIENT_SECRET!, refreshToken: g.GOOGLE_ADS_REFRESH_TOKEN!,
         ...(login && { loginCustomerId: normalizeAccountId("google", login) }),
       },

@@ -22,6 +22,15 @@ describe("google adapter", () => {
     expect(rows[2]!.date).toBe("2026-11-02");
   });
 
+  it("omits the developer-token header when no developer token is configured", async () => {
+    const { fetch, calls } = fakeFetch(oauthOk, searchPages(fixture("google-search-page2.json")));
+    const noToken = { clientId: creds.clientId, clientSecret: creds.clientSecret, refreshToken: creds.refreshToken };
+    await createGoogleProvider(noToken, { fetch }).fetchRows(q);
+    const search = calls.find((c) => c.url.endsWith("googleAds:search"))!;
+    expect(search.headers["developer-token"]).toBeUndefined();
+    expect(search.headers["authorization"]).toBe("Bearer access-token-1");
+  });
+
   it("sends a POST to googleAds:search with the developer token and an access token", async () => {
     const { fetch, calls } = fakeFetch(oauthOk, searchPages(fixture("google-search-page2.json")));
     await createGoogleProvider({ ...creds, loginCustomerId: "9998887770" }, { fetch }).fetchRows(q);
