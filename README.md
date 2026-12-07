@@ -114,9 +114,12 @@ Meta Ads, via Graph API insights (v25.0):
 - **Secrets.** Tests make the fake upstream echo every credential back inside its error body and assert that none of them appears in the thrown error or in the tool result.
 - **Synthetic data has planted faults.** Three anomalies are injected on purpose, and a test asserts the detector finds each one with at most one false flag across all accounts.
 - Gitleaks runs in CI.
+- Real accounts. `scripts/live-check.mjs` ran read-only against one Meta ad account and one Google client account for the last 30 days. Totals per campaign were compared by hand with each platform's own reports.
+- Found and fixed: Google `conversions` came back as a string in one field; the adapter now parses it. A test covers it.
 
-What this does not show: **the adapters have not been checked against real campaign data.** The Meta adapter was run once against a real, empty personal ad account (2026-12-06): authentication, request signing and `list_accounts` worked, and a 30-day performance query returned no rows because the account has no ads. The Google Ads adapter was run once against a real manager account with no client accounts (2026-12-06): the OAuth refresh and the account query succeeded and returned an empty list, so no performance data has been read from Google yet. The fixtures in `tests/fixtures` are written from the API documentation, not recorded from an account, and each file says so. If a field differs from what the documentation promised, expect a bug in the adapter rather than in the tools. Issues with a sanitised response are welcome.
+What this does not show: these checks used one account per channel, so they are a spot check. (2026-12) Meta: 1 ad account, 30 days, daily rows per campaign. Spend and impressions per campaign matched Ads Manager. Google: 1 client account under a manager account, 30 days. Spend and clicks per campaign matched the Google Ads interface.
 
+Not checked: conversions and conversion value, accounts with more than one currency, accounts big enough to need paging, ranges longer than 30 days, and `find_anomalies` on real history. The fixtures in `tests/fixtures` are written from the API documentation unless a file says otherwise.
 ## Not covered
 
 - Writes of any kind. That is deliberate and permanent.
